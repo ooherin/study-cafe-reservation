@@ -1,4 +1,4 @@
-import { Reservation, Room } from "@/type";
+import { Reservation, Room } from "@/features/reservation/type";
 
 const API_URL = 'http://localhost:3000';
 

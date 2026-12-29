@@ -1,8 +1,8 @@
 'use client'
 
-import { useReservation } from "@/hooks/useReservation";
-import { useRooms } from "@/hooks/useRoom";
-import { Reservation, Room } from "@/type";
+import { useReservation } from "@/features/reservation/hooks/useReservation";
+import { useRooms } from "@/features/reservation/hooks/useRoom";
+import { Reservation, Room } from "@/features/reservation/type";
 import { MouseEvent, useEffect, useRef, useState } from "react";
 
 // 아래 예시 값을 실제 데이터로 바꾸면 돼요.

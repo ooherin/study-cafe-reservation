@@ -1,7 +1,7 @@
-import CancelForm from '@/components/CancelForm';
-import DatePicker from '@/components/DatePicker';
-import ReservationForm from '@/components/ReservationForm';
-import Timetable from '@/components/Timetable';
+import CancelForm from '@/features/reservation/components/CancelForm';
+import DatePicker from '@/features/reservation/components/DatePicker';
+import ReservationForm from '@/features/reservation/components/ReservationForm';
+import Timetable from '@/features/reservation/components/Timetable';
 
 export default function HomePage() {
   return (
