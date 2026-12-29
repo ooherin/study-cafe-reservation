@@ -3,6 +3,7 @@
 import { useReservation } from "@/features/reservation/hooks/useReservation";
 import { useRooms } from "@/features/reservation/hooks/useRoom";
 import { Reservation, Room } from "@/features/reservation/type";
+import { getBlockedMessage, isSelectedTime, Selected, toggleHour } from "@/features/reservation/timeSelection";
 import { MouseEvent, useEffect, useRef, useState } from "react";
 
 // 아래 예시 값을 실제 데이터로 바꾸면 돼요.
@@ -10,8 +11,6 @@ const HOURS = Array.from({ length: 13 }, (_, i) => i + 9); // 9시 ~ 21시 시�
 const toHour = (time: string) => Number(time.slice(0, 2)); // "10:00:00" → 10
 
 type TimeStatus = 'reserved' | 'selected' | 'available'
-
-type Selected = { roomId: number, hours: number[] }
 
 const isReservedTime = (reservations: Reservation[], roomId: number, hour: number) => {
   return reservations.some((r) => {
@@ -21,28 +20,9 @@ const isReservedTime = (reservations: Reservation[], roomId: number, hour: numbe
   })
 }
 
-const getBlockedMessage = (selected: Selected | null, hour: number, roomId: number): string | null => {
-  if (selected == null) return null
-
-  if (selected.roomId !== roomId) return '방은 하나씩만 예약이 가능합니다.'
-
-  const first = selected.hours[0]
-  const last = selected.hours[selected.hours.length - 1]
-  const consecutiveTime = hour === first - 1 || hour === last + 1
-
-  if (selected.hours.includes(hour) && (hour !== first && hour !== last)) {
-    return '예약 취소는 끝 시간대부터 가능합니다'
-  }
-
-  if (!selected.hours.includes(hour) && consecutiveTime === false) {
-    return '띄어진 시간에는 예약이 불가능합니다.'
-  }
-  return null
-}
-
 const getTimeStatus = (selected: Selected | null, reservations: Reservation[], room: Room, hour: number): TimeStatus => {
   const isReserved = isReservedTime(reservations, room.id, hour)
-  const isSelected = selected?.roomId === room.id && selected.hours.includes(hour)
+  const isSelected = isSelectedTime(selected, hour, room.id)
 
   return isReserved ? 'reserved' : isSelected ? 'selected' : 'available'
 }
@@ -79,15 +59,7 @@ export default function Timetable() {
       return
     }
 
-    setSelected((prev) => {
-      if (!prev) return { roomId, hours: [hour] } // 처음 고름
-
-      const nextHour = prev.hours.includes(hour)
-        ? prev.hours.filter((h) => h !== hour)
-        : [...prev.hours, hour].sort((a, b) => a - b)
-
-      return nextHour.length > 0 ? { roomId, hours: nextHour } : null // 모두 해제하면 null
-    })
+    setSelected((prev) => toggleHour(prev, hour, roomId))
   }
 
   const handleDragStart = (e: MouseEvent, timeStatus: TimeStatus, hour: number, roomId: number) => {
