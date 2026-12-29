@@ -11,7 +11,7 @@ const toHour = (time: string) => Number(time.slice(0, 2)); // "10:00:00" → 10
 
 type TimeStatus = 'reserved' | 'selected' | 'available'
 
-type Selected = { roomId: number, hour: number[] }
+type Selected = { roomId: number, hours: number[] }
 
 const isReservedTime = (reservations: Reservation[], roomId: number, hour: number) => {
   return reservations.some((r) => {
@@ -21,9 +21,28 @@ const isReservedTime = (reservations: Reservation[], roomId: number, hour: numbe
   })
 }
 
+const getBlockedMessage = (selected: Selected | null, hour: number, roomId: number): string | null => {
+  if (selected == null) return null
+
+  if (selected.roomId !== roomId) return '방은 하나씩만 예약이 가능합니다.'
+
+  const first = selected.hours[0]
+  const last = selected.hours[selected.hours.length - 1]
+  const consecutiveTime = hour === first - 1 || hour === last + 1
+
+  if (selected.hours.includes(hour) && (hour !== first && hour !== last)) {
+    return '예약 취소는 끝 시간대부터 가능합니다'
+  }
+
+  if (!selected.hours.includes(hour) && consecutiveTime === false) {
+    return '띄어진 시간에는 예약이 불가능합니다.'
+  }
+  return null
+}
+
 const getTimeStatus = (selected: Selected | null, reservations: Reservation[], room: Room, hour: number): TimeStatus => {
   const isReserved = isReservedTime(reservations, room.id, hour)
-  const isSelected = selected?.roomId === room.id && selected.hour.includes(hour)
+  const isSelected = selected?.roomId === room.id && selected.hours.includes(hour)
 
   return isReserved ? 'reserved' : isSelected ? 'selected' : 'available'
 }
@@ -53,33 +72,39 @@ export default function Timetable() {
   if (roomsFetch.status === 'error' || reservationsFetch.status === 'error') return <div>에러</div>
 
   const handleClickTime = (hour: number, roomId: number) => {
-    if (selected && selected.roomId !== roomId) {
-      alert('방은 하나씩만 예약이 가능합니다')
+    const blockedMessage = getBlockedMessage(selected, hour, roomId)
+
+    if (blockedMessage != null) {
+      alert(blockedMessage)
       return
     }
 
     setSelected((prev) => {
-      if (!prev) return { roomId, hour: [hour] } // 처음 고름
+      if (!prev) return { roomId, hours: [hour] } // 처음 고름
 
-      const nextHour = prev.hour.includes(hour)
-        ? prev.hour.filter((h) => h !== hour)
-        : [...prev.hour, hour]
+      const nextHour = prev.hours.includes(hour)
+        ? prev.hours.filter((h) => h !== hour)
+        : [...prev.hours, hour].sort((a, b) => a - b)
 
-      return nextHour.length > 0 ? { roomId, hour: nextHour } : null // 모두 해제하면 null
+      return nextHour.length > 0 ? { roomId, hours: nextHour } : null // 모두 해제하면 null
     })
   }
 
   const handleDragStart = (e: MouseEvent, timeStatus: TimeStatus, hour: number, roomId: number) => {
+
     if (e.button !== 0) return // 왼쪽 버튼만
 
-    dragMode.current = timeStatus === 'selected' ? 'deselect' : 'select'
+    if (getBlockedMessage(selected, hour, roomId) == null) {
+      dragMode.current = timeStatus === 'selected' ? 'deselect' : 'select'
+    }
+
     handleClickTime(hour, roomId)
   }
 
   const handleDragEnter = (e: MouseEvent, timeStatus: TimeStatus, hour: number, roomId: number) => {
     if (e.buttons !== 1) dragMode.current = null // 버튼을 이미 뗐으면 드래그 종료
 
-    if (selected && selected.roomId !== roomId) return // 드래그 중 다른 방은 무시
+    if (getBlockedMessage(selected, hour, roomId)) return
 
     // 이미 원하는 상태인 칸은 건너뛰어서, 되돌아가도 선택이 뒤집히지 않게 함
     const shouldToggle =
