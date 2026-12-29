@@ -2,9 +2,9 @@
 
 import { useReservation } from "@/features/reservation/hooks/useReservation";
 import { useRooms } from "@/features/reservation/hooks/useRoom";
+import { useTimeSelection } from "@/features/reservation/hooks/useTimeSelection";
 import { Reservation, Room } from "@/features/reservation/type";
-import { getBlockedMessage, isSelectedTime, Selected, toggleHour } from "@/features/reservation/timeSelection";
-import { MouseEvent, useEffect, useRef, useState } from "react";
+import { isSelectedTime, Selected } from "@/features/reservation/timeSelection";
 
 // 아래 예시 값을 실제 데이터로 바꾸면 돼요.
 const HOURS = Array.from({ length: 13 }, (_, i) => i + 9); // 9시 ~ 21시 시작
@@ -34,57 +34,11 @@ const formatHour = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
 export default function Timetable() {
   const { fetchState: roomsFetch, rooms } = useRooms()
   const { fetchState: reservationsFetch, reservations } = useReservation(new Date().toLocaleDateString('sv-SE'))
-
-  const [selected, setSelected] = useState<Selected | null>(null)
-
-  // 드래그 중이면 첫 칸에서 정해진 동작(선택/해제), 아니면 null
-  const dragMode = useRef<'select' | 'deselect' | null>(null)
-
-  useEffect(() => {
-    // 시간표 밖에서 마우스를 떼도 드래그가 끝나게 window에 등록
-    const endDrag = () => { dragMode.current = null }
-    window.addEventListener('mouseup', endDrag)
-    return () => window.removeEventListener('mouseup', endDrag)
-  }, [])
+  const { selected, handleClickTime, handleDragStart, handleDragEnter } = useTimeSelection()
 
   if (roomsFetch.status === 'loading' || reservationsFetch.status === 'loading') return <div>로딩중입니다</div>
 
   if (roomsFetch.status === 'error' || reservationsFetch.status === 'error') return <div>에러</div>
-
-  const handleClickTime = (hour: number, roomId: number) => {
-    const blockedMessage = getBlockedMessage(selected, hour, roomId)
-
-    if (blockedMessage != null) {
-      alert(blockedMessage)
-      return
-    }
-
-    setSelected((prev) => toggleHour(prev, hour, roomId))
-  }
-
-  const handleDragStart = (e: MouseEvent, timeStatus: TimeStatus, hour: number, roomId: number) => {
-
-    if (e.button !== 0) return // 왼쪽 버튼만
-
-    if (getBlockedMessage(selected, hour, roomId) == null) {
-      dragMode.current = timeStatus === 'selected' ? 'deselect' : 'select'
-    }
-
-    handleClickTime(hour, roomId)
-  }
-
-  const handleDragEnter = (e: MouseEvent, timeStatus: TimeStatus, hour: number, roomId: number) => {
-    if (e.buttons !== 1) dragMode.current = null // 버튼을 이미 뗐으면 드래그 종료
-
-    if (getBlockedMessage(selected, hour, roomId)) return
-
-    // 이미 원하는 상태인 칸은 건너뛰어서, 되돌아가도 선택이 뒤집히지 않게 함
-    const shouldToggle =
-      (dragMode.current === 'select' && timeStatus === 'available') ||
-      (dragMode.current === 'deselect' && timeStatus === 'selected')
-
-    if (shouldToggle) handleClickTime(hour, roomId)
-  }
 
   return (
     <section className="schedule" aria-label="룸별 시간표">
@@ -120,8 +74,8 @@ export default function Timetable() {
                       className={timeStatus === 'available' ? 'slot' : `slot ${timeStatus}`}
                       aria-label={`${room.name} ${formatHour(hour)} ${SLOT_LABEL[timeStatus]}`}
                       disabled={timeStatus === 'reserved'}
-                      onMouseDown={(e) => handleDragStart(e, timeStatus, hour, room.id)}
-                      onMouseEnter={(e) => handleDragEnter(e, timeStatus, hour, room.id)}
+                      onMouseDown={(e) => handleDragStart(e, hour, room.id)}
+                      onMouseEnter={(e) => handleDragEnter(e, hour, room.id)}
                       onClick={(e) => {
                         // 마우스는 onMouseDown이 처리하므로 키보드(Enter, Space)일 때만 실행
                         if (e.detail === 0) handleClickTime(hour, room.id)
