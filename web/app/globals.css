@@ -1,0 +1,256 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f6f7f6, #161917);
+  --surface: light-dark(#ffffff, #1f2421);
+  --text: light-dark(#1c2320, #e8ece9);
+  --muted: light-dark(#5b6660, #a3aea8);
+  --border: light-dark(#d5dbd7, #3a433e);
+  --accent: light-dark(#15803d, #4ade80);
+  --accent-soft: light-dark(#e3f3e8, #1d3a28);
+  --on-accent: light-dark(#ffffff, #052e16);
+  --reserved: light-dark(#e3e6e4, #303733);
+  --error: light-dark(#b91c1c, #fca5a5);
+  --error-soft: light-dark(#fdeaea, #432020);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+main {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 32px 16px 64px;
+  display: grid;
+  gap: 24px;
+}
+
+h1 {
+  font-size: 1.5rem;
+}
+
+h2 {
+  font-size: 1.1rem;
+}
+
+/* 상단: 제목 + 날짜 */
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.date-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.date-field input {
+  width: auto;
+}
+
+/* 시간표 + 폼 배치 */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-items: start;
+  gap: 24px;
+}
+
+.schedule,
+.side {
+  display: grid;
+  gap: 16px;
+}
+
+/* 범례 */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+}
+
+/* 시간표 */
+.timetable {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 4px;
+}
+
+.timetable th {
+  font-weight: 600;
+}
+
+.timetable th:first-child {
+  width: 56px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.timetable small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.slot {
+  display: block;
+  user-select: none;
+  width: 100%;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.875rem;
+}
+
+.slot:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.slot.selected,
+.swatch.selected {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.slot.reserved,
+.swatch.reserved {
+  border-color: transparent;
+  background: var(--reserved);
+  color: var(--muted);
+}
+
+.slot.reserved:hover {
+  border-color: var(--muted);
+}
+
+/* 폼 */
+.card {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+}
+
+label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.875rem;
+}
+
+input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+
+button {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+button.danger {
+  border-color: var(--error);
+  background: transparent;
+  color: var(--error);
+}
+
+button.danger:hover {
+  background: var(--error-soft);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 안내 문구 */
+.message {
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 0.875rem;
+}
+
+.error {
+  background: var(--error-soft);
+  color: var(--error);
+}
+
+.success {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+@media (max-width: 800px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
