@@ -1,20 +1,20 @@
-import { getReservations } from "@/api/api"
-import { Reservation } from "@/type"
+'use client'
+
+import { getRooms } from "@/features/reservation/api"
+import { Room } from "@/features/reservation/type"
 import { useEffect, useState } from "react"
 
 type FetchState = { status: 'loading' } | { status: 'idle' } | { status: "error", reason: string } | { status: 'success', }
-
-export const useReservation = (date: string) => {
-    const [reservations, setReservations] = useState<Reservation[]>([])
+export const useRooms = () => {
     const [fetchState, setFetchState] = useState<FetchState>({ status: 'idle' })
-
+    const [rooms, setRooms] = useState<Room[]>([])
 
     useEffect(() => {
-        const initializeReservations = async () => {
+        const initializeRooms = async () => {
             setFetchState({ status: "loading" })
             try {
-                const data = await getReservations(date);
-                setReservations(data)
+                const data = await getRooms();
+                setRooms(data)
                 setFetchState({ status: 'success' })
             } catch (error) {
                 if (error instanceof Error) {
@@ -26,8 +26,12 @@ export const useReservation = (date: string) => {
             }
 
         }
-        initializeReservations()
-    }, [date])
 
-    return { fetchState, reservations }
+        initializeRooms()
+    }, [])
+
+
+    return {
+        fetchState, rooms
+    }
 }
