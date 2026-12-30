@@ -1,56 +1,52 @@
 'use client'
 
-import DatePicker from "@/features/reservation/components/DatePicker";
-import ReservationForm from "@/features/reservation/components/ReservationForm";
-import Timetable from "@/features/reservation/components/Timetable";
-import { useTimeSelection } from "@/features/reservation/hooks/useTimeSelection";
-import { ReservationFormValues } from "@/features/reservation/formValidation";
-import { useCreateReservation } from "@/features/reservation/hooks/useCreateReservation";
-import { useRooms } from "../hooks/useRoom";
+import { useFunnel } from "@/app/hooks/useFunnel";
+import DateStep from "@/features/reservation/components/DateStep";
+import DoneStep from "@/features/reservation/components/DoneStep";
+import TimeStep from "@/features/reservation/components/TimeStep";
+import UserInfoStep from "@/features/reservation/components/UserInfoStep";
+import { getTodayInSeoul } from "@/features/reservation/date";
+import { isReservationComplete } from "@/features/reservation/reservationFunnel";
 
-export default function ReservationPage({ initialDate }: { initialDate: string }) {
-  const selection = useTimeSelection(initialDate)
-  const { data: rooms = [] } = useRooms()
-  const createReservation = useCreateReservation({ clearSelection: selection.clearSelection })
-
-  const selectedRoom = rooms.find((room) => room.id === selection.selected?.roomId)
-
-  const handleSubmit = (values: ReservationFormValues) => {
-    const { date, selected } = selection
-    if (selected == null) {
-      alert('시간을 선택해주세요')
-      return
-    }
-
-    createReservation.mutate({
-      room_id: selected.roomId,
-      reservation_date: date,
-      hours: selected.hours,
-      ...values,
-    })
-  }
+export default function ReservationPage() {
+  const currentStep = useFunnel('reservation', {
+    initialStep: 'date',
+    initialContext: {
+      reservation_date: getTodayInSeoul(),
+      party_size: 2,
+      room_id: null,
+      hours: null,
+      name: null,
+      phone_number: null,
+    },
+    funnels: {
+      date: ({ goTo }) => (
+        <DateStep
+          min={getTodayInSeoul()}
+          onNext={({ date, partySize }) => goTo('time', {
+            reservation_date: date, party_size: partySize, room_id: null, hours: null,
+          })}
+        />
+      ),
+      time: ({ goTo }) => (
+        <TimeStep onNext={({ roomId, hours }) => goTo('user_info', { room_id: roomId, hours })} />
+      ),
+      user_info: ({ goTo, goBack }) => (
+        <UserInfoStep
+          onBack={goBack}
+          onNext={(reservation) => goTo('done', reservation, { replace: true })}
+        />
+      ),
+      done: ({ context, goTo }) => isReservationComplete(context) && (
+        <DoneStep reservation={context} onRestart={() => goTo('date', {}, { replace: true })} />
+      ),
+    },
+  })
 
   return (
     <main>
-      <header className="page-header">
-        <h1>스터디카페 예약</h1>
-        <DatePicker date={selection.date} min={initialDate} onChange={selection.changeDate} />
-      </header>
-
-      <div className="layout">
-        <Timetable selection={selection} />
-        <div className="side">
-          <ReservationForm
-            room={selectedRoom}
-            selection={selection}
-            isSubmitting={createReservation.isPending}
-            onSubmit={handleSubmit}
-          >
-            {createReservation.isSuccess && <p className="message success" role="status">예약했어요</p>}
-            {createReservation.isError && <p className="message error" role="alert">{createReservation.error.message}</p>}
-          </ReservationForm>
-        </div>
-      </div>
+      <h1>스터디카페 예약</h1>
+      {currentStep}
     </main>
   );
 }
