@@ -1,5 +1,5 @@
 import { formatDate, formatTimeRange } from "@/features/reservation/date";
-import { useRooms } from "@/features/reservation/hooks/useRoom";
+import { useRoomsQuery } from "@/features/reservation/hooks/useRoomQuery";
 
 interface Props {
   roomId: number;
@@ -10,7 +10,7 @@ interface Props {
 }
 
 export default function ReservationSummary({ roomId, date, hours, partySize, name }: Props) {
-  const { data: rooms = [] } = useRooms()
+  const { data: rooms = [] } = useRoomsQuery()
   const room = rooms.find(({ id }) => id === roomId)
 
   return (
