@@ -23,14 +23,14 @@ export const getReservations = async (date: string): Promise<Reservation[]> => {
     return response.json()
 }
 
-interface PostReservationsProp {
+export interface ReservationPayload {
     room_id: number, reservation_date: string, hours: number[], party_size: number, name: string, phone_number: string
 }
 
 // 이미 예약된 시간이라 실패한 경우 (409)
 export class ConflictError extends Error { }
 
-export const postReservations = async (payload: PostReservationsProp) => {
+export const postReservations = async (payload: ReservationPayload) => {
     const response = await fetch(`${API_URL}/reservations`, {
         method: 'POST',
         headers: {

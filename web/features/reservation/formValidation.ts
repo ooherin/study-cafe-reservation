@@ -1,4 +1,4 @@
-export type ReservationFormValues = { party_size: number, name: string, phone_number: string }
+export type ReservationFormValues = { name: string, phone_number: string }
 
 export type FormErrors = { name?: string, phone_number?: string }
 
