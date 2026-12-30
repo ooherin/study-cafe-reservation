@@ -1,12 +1,22 @@
 import { FastifyInstance } from "fastify";
+import { DatabaseError } from "pg";
 import { pool } from "../db.js";
+import { getReservationError, isValidDate, ReservationBody, toTime } from "../reservationValidation.js";
+
+// reservations_no_overlap 제약에 걸렸을 때의 PostgreSQL 에러 코드
+const EXCLUSION_VIOLATION = '23P01'
 
 export async function reservationRoutes(app: FastifyInstance) {
-    app.get<{ Querystring: { date: string } }>('/reservations', async (request) => {
+    app.get<{ Querystring: { date: string } }>('/reservations', async (request, reply) => {
         const { date } = request.query;
+        if (!isValidDate(date)) {
+            return reply.code(400).send({ message: '날짜를 확인해주세요' })
+        }
+
+        // 누구나 볼 수 있는 응답이라 예약자 정보는 제외
         const { rows } = await pool.query(
             `
-           SELECT * 
+           SELECT id, room_id, start_time, end_time
            FROM reservations
            WHERE reservation_date = $1
             AND is_cancel = false
@@ -19,12 +29,14 @@ export async function reservationRoutes(app: FastifyInstance) {
 
 
     app.post<{ Body: ReservationBody }>('/reservations', async (request, reply) => {
-        const { room_id, reservation_date, start_time, end_time, party_size, name, phone_number } = request.body;
-
-        //시간 설정 오류
-        if (end_time <= start_time) {
-            return reply.code(400).send({ message: '종료 시간은 시작 시간보다 늦어야 해요' })
+        const errorMessage = getReservationError(request.body, new Date())
+        if (errorMessage != null) {
+            return reply.code(400).send({ message: errorMessage })
         }
+
+        const { room_id, reservation_date, hours, party_size, name, phone_number } = request.body;
+        const start_time = toTime(hours[0])
+        const end_time = toTime(hours[0] + hours.length) // 한 칸이 1시간이라 마지막 칸 + 1
 
         //방 오류 
         const { rows: rooms } = await pool.query('SELECT * FROM rooms WHERE id = $1', [room_id])
@@ -38,51 +50,33 @@ export async function reservationRoutes(app: FastifyInstance) {
             return reply.code(400).send({ message: `최대 ${room.capacity}명까지 가능해요.` })
         }
 
-        //겹침
-        const { rows: overlaps } = await pool.query(`
-            SELECT * 
-            FROM reservations
-            WHERE room_id = $1
-                AND reservation_date = $2
-                AND is_cancel = false
-                AND end_time > $3
-                AND start_time < $4
-            
-            `, [room_id, reservation_date, start_time, end_time])
+        //사용자가 없으면 만들고 예약 저장. 한 쿼리라서 예약이 실패하면 사용자도 저장되지 않음
+        try {
+            const { rows } = await pool.query(
+                `
+                WITH reserver AS (
+                    INSERT INTO users (name, phone_number) VALUES ($1, $2)
+                    ON CONFLICT (phone_number)
+                    DO UPDATE SET phone_number = EXCLUDED.phone_number
+                    RETURNING id
+                )
+                INSERT INTO reservations
+                    (user_id, reserver_name, room_id, reservation_date, start_time, end_time, party_size)
+                SELECT id, $1, $3::int, $4::date, $5::time, $6::time, $7::int
+                FROM reserver
+                RETURNING *
+                `,
+                [name, phone_number.replaceAll('-', ''), room_id, reservation_date, start_time, end_time, party_size],
+            )
 
-
-        if (overlaps.length > 0) {
-            return reply.code(409).send({ message: '이미 예약된 시간이에요.' })
+            return reply.code(201).send(rows[0])
+        } catch (error) {
+            //겹침 : 동시에 요청해도 DB 제약이 하나만 통과시킴
+            if (error instanceof DatabaseError && error.code === EXCLUSION_VIOLATION) {
+                return reply.code(409).send({ message: '이미 예약된 시간이에요.' })
+            }
+            throw error
         }
-
-        //운영 시간 
-        if (start_time < '09:00' || end_time > '22:00') {
-            return reply.code(400).send({ message: '09:00~22:00에만 예약할 수 있어요' });
-        }
-
-        if (!start_time.endsWith(':00') || !end_time.endsWith(':00')) {
-            return reply.code(400).send({ message: '1시간 단위로 예약해주세요' });
-        }
-
-        //사용자 : 없으면 만들고 있으면 기존 id 가져오기
-        const { rows: users } = await pool.query(
-            `
-            INSERT INTO users (name, phone_number) VALUES ($1, $2)
-                ON CONFLICT (phone_number) 
-                DO UPDATE SET phone_number = EXCLUDED.phone_number
-                RETURNING id
-            `
-            , [name, phone_number.replaceAll('-', '')])
-
-
-        const { rows } = await pool.query(
-            `INSERT INTO reservations (room_id, user_id, reservation_date, start_time, end_time, party_size)
-     VALUES ($1, $2, $3, $4, $5, $6)
-     RETURNING *`,
-            [room_id, users[0].id, reservation_date, start_time, end_time, party_size],
-        )
-
-        return reply.code(201).send(rows[0])
     })
 
     type CancelBody = { name: string, phone_number: string }
@@ -92,7 +86,7 @@ export async function reservationRoutes(app: FastifyInstance) {
         const { name, phone_number } = request.body
 
         const { rows } = await pool.query(`
-            SELECT reservations.is_cancel, users.name, users.phone_number
+            SELECT reservations.is_cancel, reservations.reserver_name, users.phone_number
             FROM reservations
             JOIN users ON reservations.user_id = users.id
             WHERE reservations.id = $1
@@ -104,7 +98,7 @@ export async function reservationRoutes(app: FastifyInstance) {
             return reply.code(404).send({ message: '없는 예약이에요' })
         }
 
-        if (reservation.name !== name || reservation.phone_number !== phone_number.replaceAll('-', '')) {
+        if (reservation.reserver_name !== name || reservation.phone_number !== phone_number.replaceAll('-', '')) {
             return reply.code(403).send({ message: '예약자 정보가 일치하지 않아요' });
         }
 
@@ -116,15 +110,3 @@ export async function reservationRoutes(app: FastifyInstance) {
         return { message: '예약을 취소했어요' }
     })
 }
-
-type ReservationBody = {
-    room_id: number;
-    reservation_date: string;
-    start_time: string;
-    end_time: string;
-    party_size: number;
-    name: string;
-    phone_number: string
-}
-
-

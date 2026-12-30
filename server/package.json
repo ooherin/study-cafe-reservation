@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch --env-file=.env src/index.ts",
+    "start:test": "tsx scripts/setupTestDb.ts && tsx src/index.ts",
     "typecheck": "tsc"
   },
   "dependencies": {
