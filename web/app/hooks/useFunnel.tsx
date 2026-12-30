@@ -41,7 +41,10 @@ export const useFunnel = <Name extends FunnelName>(
       const urlStep = new URLSearchParams(window.location.search).get(STEP_PARAM) ?? initialStep
       const step = visitedSteps.includes(urlStep) ? urlStep as StepOf<Name> : initialStep
 
-      if (step !== urlStep) window.history.replaceState(null, '', getStepUrl(step))
+      if (step !== urlStep) {
+        window.history.replaceState(null, '', getStepUrl(step))
+      }
+
       setState((prev) => prev.step === step ? prev : { ...prev, step })
     }
 
@@ -52,8 +55,13 @@ export const useFunnel = <Name extends FunnelName>(
 
   const goTo: FunnelProps<StepOf<Name>, ContextOf<Name>>['goTo'] = (step, nextContext, { replace = false } = {}) => {
     setVisitedSteps((prev) => prev.includes(step) ? prev : [...prev, step])
-    if (replace) window.history.replaceState(null, '', getStepUrl(step))
-    else window.history.pushState(null, '', getStepUrl(step))
+
+    if (replace) {
+      window.history.replaceState(null, '', getStepUrl(step))
+    } else {
+      window.history.pushState(null, '', getStepUrl(step))
+    }
+
     setState((prev) => ({ step, context: { ...prev.context, ...nextContext } }))
   }
 

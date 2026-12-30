@@ -2,8 +2,9 @@ import { getBlockedMessage, isSelectedTime, Selected, toggleHour } from "@/featu
 import { MouseEvent, useEffect, useRef, useState } from "react";
 
 // 예약됐거나 지난 칸은 버튼이 disabled라 이벤트가 오지 않으므로, 여기서는 선택 여부만 다룬다
-export const useTimeSelection = (date: string, initialSelected: Selected | null) => {
-  const [selected, setSelected] = useState(initialSelected)
+export const useTimeSelection = (initialDate: string) => {
+  const [date, setDate] = useState(initialDate)
+  const [selected, setSelected] = useState<Selected | null>(null)
 
   // 드래그 중이면 첫 칸에서 정해진 동작(선택/해제), 아니면 null
   const dragMode = useRef<'select' | 'deselect' | null>(null)
@@ -52,7 +53,12 @@ export const useTimeSelection = (date: string, initialSelected: Selected | null)
 
   const clearSelection = () => setSelected(null)
 
-  return { date, selected, handleClickTime, handleDragStart, handleDragEnter, clearSelection }
+  const changeDate = (nextDate: string) => {
+    setDate(nextDate)
+    clearSelection() // 다른 날짜에 이전 선택이 남지 않게 함
+  }
+
+  return { date, changeDate, selected, handleClickTime, handleDragStart, handleDragEnter, clearSelection }
 }
 
 export type TimeSelection = ReturnType<typeof useTimeSelection>

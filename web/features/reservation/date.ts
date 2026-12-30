@@ -1,12 +1,8 @@
 import { TZDate } from "@date-fns/tz";
-import { format, parseISO } from "date-fns";
-import { ko } from "date-fns/locale";
+import { format } from "date-fns";
 
 // 한국 시간 기준 오늘 날짜를 "YYYY-MM-DD"로 반환
 export const getTodayInSeoul = () => format(TZDate.tz('Asia/Seoul'), 'yyyy-MM-dd')
-
-// "2026-12-31" → "12월 31일 (목)"
-export const formatDate = (date: string) => format(parseISO(date), 'M월 d일 (E)', { locale: ko })
 
 // 9 → "09:00"
 export const formatHour = (hour: number) => `${String(hour).padStart(2, '0')}:00`
