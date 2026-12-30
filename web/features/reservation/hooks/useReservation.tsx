@@ -1,33 +1,17 @@
 import { getReservations } from "@/features/reservation/api"
-import { Reservation } from "@/features/reservation/type"
-import { useEffect, useState } from "react"
+import { FetchState, Reservation } from "@/features/reservation/type"
+import { useQuery } from "@tanstack/react-query"
 
-type FetchState = { status: 'loading' } | { status: 'idle' } | { status: "error", reason: string } | { status: 'success', }
+export const reservationsQueryKey = (date: string) => ['reservations', date]
 
-export const useReservation = (date: string) => {
-    const [reservations, setReservations] = useState<Reservation[]>([])
-    const [fetchState, setFetchState] = useState<FetchState>({ status: 'idle' })
+export const useReservation = (date: string): FetchState<Reservation[]> => {
+    const { data, error } = useQuery({
+        queryKey: reservationsQueryKey(date),
+        queryFn: () => getReservations(date),
+    })
 
-
-    useEffect(() => {
-        const initializeReservations = async () => {
-            setFetchState({ status: "loading" })
-            try {
-                const data = await getReservations(date);
-                setReservations(data)
-                setFetchState({ status: 'success' })
-            } catch (error) {
-                if (error instanceof Error) {
-                    setFetchState({ status: 'error', reason: error.message })
-                    return;
-                }
-
-                throw new Error()
-            }
-
-        }
-        initializeReservations()
-    }, [date])
-
-    return { fetchState, reservations }
+    // 다시 불러오는 중이거나 실패해도, 이미 받은 데이터가 있으면 계속 보여줌
+    if (data) return { status: 'success', data }
+    if (error) return { status: 'error', reason: error.message }
+    return { status: 'loading' }
 }

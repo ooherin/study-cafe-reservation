@@ -1,37 +1,15 @@
-'use client'
-
 import { getRooms } from "@/features/reservation/api"
-import { Room } from "@/features/reservation/type"
-import { useEffect, useState } from "react"
+import { FetchState, Room } from "@/features/reservation/type"
+import { useQuery } from "@tanstack/react-query"
 
-type FetchState = { status: 'loading' } | { status: 'idle' } | { status: "error", reason: string } | { status: 'success', }
-export const useRooms = () => {
-    const [fetchState, setFetchState] = useState<FetchState>({ status: 'idle' })
-    const [rooms, setRooms] = useState<Room[]>([])
+export const useRooms = (): FetchState<Room[]> => {
+    const { data, error } = useQuery({
+        queryKey: ['rooms'],
+        queryFn: getRooms,
+    })
 
-    useEffect(() => {
-        const initializeRooms = async () => {
-            setFetchState({ status: "loading" })
-            try {
-                const data = await getRooms();
-                setRooms(data)
-                setFetchState({ status: 'success' })
-            } catch (error) {
-                if (error instanceof Error) {
-                    setFetchState({ status: 'error', reason: error.message })
-                    return;
-                }
-
-                throw new Error()
-            }
-
-        }
-
-        initializeRooms()
-    }, [])
-
-
-    return {
-        fetchState, rooms
-    }
+    // 다시 불러오는 중이거나 실패해도, 이미 받은 데이터가 있으면 계속 보여줌
+    if (data) return { status: 'success', data }
+    if (error) return { status: 'error', reason: error.message }
+    return { status: 'loading' }
 }
