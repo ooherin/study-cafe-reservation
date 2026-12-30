@@ -1,0 +1,128 @@
+name: E2E
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    defaults:
+      run:
+        working-directory: web
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: |
+            server/package-lock.json
+            web/package-lock.json
+
+      - run: npm ci
+        working-directory: server
+
+      - run: npm ci
+
+      - name: 브라우저와 한글 폰트 설치
+        run: |
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y fonts-noto-cjk
+
+      - name: E2E 테스트
+        run: npm run test:e2e
+
+      - name: 리포트 업로드
+        id: report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: web/playwright-report/
+          retention-days: 30
+
+      - name: 결과 요약
+        if: ${{ !cancelled() }}
+        env:
+          REPORT_URL: ${{ steps.report.outputs.artifact-url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          node e2e/summary.mjs
+          grep -v IMAGE_BASE_URL evidence/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 증적 전달
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: evidence
+          path: web/evidence/
+          retention-days: 1
+
+  # PR 코드를 실행하는 위 작업에 쓰기 권한을 주지 않으려고 분리했다.
+  # 포크에서 올린 PR은 쓰기 권한이 없어 건너뛴다.
+  publish:
+    needs: e2e
+    if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write # 스크린샷을 e2e-evidence/pr-번호 브랜치에 저장
+      pull-requests: write # PR 본문 수정
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 증적 받기
+        run: gh run download "$GITHUB_RUN_ID" --name evidence --dir "$RUNNER_TEMP/evidence"
+
+      # 본문에 이미지를 보여주려면 공개된 주소가 필요해서, 코드와 무관한 별도 브랜치에 올린다
+      - name: 스크린샷 올리기
+        id: images
+        run: |
+          gh auth setup-git
+          cd "$RUNNER_TEMP/evidence"
+          git init --quiet
+          git add .
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit --quiet -m "PR #$PR_NUMBER E2E 증적"
+          git push --quiet --force "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/e2e-evidence/pr-$PR_NUMBER"
+          echo "base=https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: PR 본문에 결과 넣기
+        env:
+          IMAGE_BASE: ${{ steps.images.outputs.base }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.body // ""' > "$RUNNER_TEMP/body.md"
+          node web/e2e/updatePrBody.mjs "$RUNNER_TEMP/body.md" "$RUNNER_TEMP/evidence/summary.md" "$IMAGE_BASE" > "$RUNNER_TEMP/new-body.md"
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" -F "body=@$RUNNER_TEMP/new-body.md" --silent
