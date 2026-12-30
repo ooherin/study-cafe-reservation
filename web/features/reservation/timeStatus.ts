@@ -4,7 +4,7 @@ import { Reservation } from "@/features/reservation/type";
 
 export type TimeStatus = 'reserved' | 'selected' | 'past' | 'available'
 
-const toHour = (time: string) => Number(time.slice(0, 2)) // "10:00:00" → 10
+const toHour = (time: string) => Number(time.slice(0, 2))
 
 export const isReservedTime = (reservations: Reservation[], hour: number, roomId: number): boolean => {
   return reservations.some((r) =>

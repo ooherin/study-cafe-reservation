@@ -1,6 +1,6 @@
 import Calendar from "@/features/reservation/components/Calendar";
 import StepLayout from "@/features/reservation/components/StepLayout";
-import { useRooms } from "@/features/reservation/hooks/useRoom";
+import { useRoomsQuery } from "@/features/reservation/hooks/useRoomQuery";
 import { useFunnelContext } from "@/app/hooks/useFunnel";
 import { useState } from "react";
 
@@ -14,7 +14,7 @@ export default function DateStep({ min, onNext }: Props) {
   const [date, setDate] = useState(reservation_date)
   const [partySize, setPartySize] = useState(party_size)
 
-  const { data: rooms = [] } = useRooms()
+  const { data: rooms = [] } = useRoomsQuery()
   const maxPartySize = Math.max(...rooms.map((room) => room.capacity))
 
   return (

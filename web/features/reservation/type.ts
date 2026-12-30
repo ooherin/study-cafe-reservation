@@ -7,7 +7,7 @@ export type Room = {
 export type Reservation = {
     id: number;
     room_id: number;
-    start_time: string; // "10:00:00"
+    start_time: string;
     end_time: string;
 };
 

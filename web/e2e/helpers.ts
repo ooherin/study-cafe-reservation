@@ -2,7 +2,6 @@ import { expect, Page } from '@playwright/test';
 import { addDays, format, parseISO } from 'date-fns';
 import { formatDate, getTodayInSeoul } from '@/features/reservation/date';
 
-// 테스트끼리 예약이 겹치지 않게, 테스트마다 다른 날짜를 쓴다
 export const daysLater = (days: number) => format(addDays(parseISO(getTodayInSeoul()), days), 'yyyy-MM-dd')
 
 type Status = '예약 가능' | '선택' | '예약됨' | '지난 시간'

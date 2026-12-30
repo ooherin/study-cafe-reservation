@@ -2,8 +2,8 @@
 
 import { formatHour } from "@/features/reservation/date";
 import { useNow } from "@/features/reservation/hooks/useNow";
-import { useReservation } from "@/features/reservation/hooks/useReservation";
-import { useRooms } from "@/features/reservation/hooks/useRoom";
+import { useReservationQuery } from "@/features/reservation/hooks/useReservationQuery";
+import { useRoomsQuery } from "@/features/reservation/hooks/useRoomQuery";
 import { TimeSelection } from "@/features/reservation/hooks/useTimeSelection";
 import { getTimeStatus, TimeStatus } from "@/features/reservation/timeStatus";
 import { useState } from "react";
@@ -23,8 +23,8 @@ export default function Timetable({ selection, partySize }: Props) {
   const { date, selected, handleClickTime, handleDragStart, handleDragEnter, clearSelection } = selection
   const [roomId, setRoomId] = useState(selected?.roomId)
   const now = useNow()
-  const roomsQuery = useRooms()
-  const reservationsQuery = useReservation(date)
+  const roomsQuery = useRoomsQuery()
+  const reservationsQuery = useReservationQuery(date)
 
   // isError와 달리, 이미 받은 데이터가 있으면 다시 불러오다 실패해도 시간표를 계속 보여줌
   if (roomsQuery.isLoadingError) return <p role="alert">{roomsQuery.error.message}</p>

@@ -1,8 +1,8 @@
 import StepLayout from "@/features/reservation/components/StepLayout";
 import Timetable from "@/features/reservation/components/Timetable";
 import { formatDate, formatTimeRange } from "@/features/reservation/date";
-import { useReservation } from "@/features/reservation/hooks/useReservation";
-import { useRooms } from "@/features/reservation/hooks/useRoom";
+import { useReservationQuery } from "@/features/reservation/hooks/useReservationQuery";
+import { useRoomsQuery } from "@/features/reservation/hooks/useRoomQuery";
 import { useTimeSelection } from "@/features/reservation/hooks/useTimeSelection";
 import { Selected } from "@/features/reservation/timeSelection";
 import { isReservedTime } from "@/features/reservation/timeStatus";
@@ -22,10 +22,10 @@ const getInitialSelected = (roomId: number | null, hours: number[] | null, reser
 
 export default function TimeStep({ onBack, onNext }: Props) {
   const { reservation_date: date, party_size, room_id, hours } = useFunnelContext('reservation')
-  const { data: reservations } = useReservation(date)
+  const { data: reservations } = useReservationQuery(date)
   const selection = useTimeSelection(date, getInitialSelected(room_id, hours, reservations))
   const { selected } = selection
-  const { data: rooms = [] } = useRooms()
+  const { data: rooms = [] } = useRoomsQuery()
 
   const selectedRoom = rooms.find((room) => room.id === selected?.roomId)
 
