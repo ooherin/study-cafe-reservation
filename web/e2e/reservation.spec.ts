@@ -157,7 +157,7 @@ test('다른 사람이 먼저 예약했으면 안내하고 시간표를 갱신�
 
   await submitForm(page, { name: '홍길동', phone: '010-1111-1111' })
   await expect(page.getByText('이미 예약된 시간이에요.')).toBeVisible()
-  await expect(page.getByLabel('이름')).toHaveValue('홍길동') // 입력값은 유지
+  await expect(page.getByLabel('이름')).toHaveValue('홍길동')
 
   await page.getByRole('button', { name: '시간 다시 선택하기' }).click()
   await expect(getSlot(page, 'A룸', '14:00', '예약됨')).toBeDisabled()
