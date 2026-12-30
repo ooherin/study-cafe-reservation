@@ -4,11 +4,11 @@ import { formatHour } from "@/features/reservation/date";
 import { useNow } from "@/features/reservation/hooks/useNow";
 import { useReservationQuery } from "@/features/reservation/hooks/useReservationQuery";
 import { useRoomsQuery } from "@/features/reservation/hooks/useRoomQuery";
-import { TimeSelection } from "@/features/reservation/hooks/useTimeSelection";
+import { useTimeSelection } from "@/features/reservation/hooks/useTimeSelection";
 import { getTimeStatus, TimeStatus } from "@/features/reservation/timeStatus";
-import { useState } from "react";
+import { Room } from "@/features/reservation/type";
 
-const HOURS = Array.from({ length: 13 }, (_, i) => i + 9); // 9시 ~ 21시 시작
+const HOURS = Array.from({ length: 13 }, (_, i) => i + 9);
 
 const STATUS_LABEL: Record<TimeStatus, string> = {
   reserved: '예약됨',
@@ -17,11 +17,17 @@ const STATUS_LABEL: Record<TimeStatus, string> = {
   available: '예약 가능',
 };
 
-type Props = { selection: TimeSelection, partySize: number }
+interface Props {
+  date: string;
+  partySize: number;
+  room?: Room;
+  hours: number[];
+  onChangeRoom: (roomId: number) => void;
+  onChangeHours: (hours: number[]) => void;
+}
 
-export default function Timetable({ selection, partySize }: Props) {
-  const { date, selected, handleClickTime, handleDragStart, handleDragEnter, clearSelection } = selection
-  const [roomId, setRoomId] = useState(selected?.roomId)
+export default function Timetable({ date, partySize, room, hours, onChangeRoom, onChangeHours }: Props) {
+  const { handleClickTime, handleDragStart, handleDragEnter } = useTimeSelection({ hours, onChange: onChangeHours })
   const now = useNow()
   const roomsQuery = useRoomsQuery()
   const reservationsQuery = useReservationQuery(date)
@@ -35,13 +41,7 @@ export default function Timetable({ selection, partySize }: Props) {
   const rooms = roomsQuery.data
   const reservations = reservationsQuery.data
 
-  const room = rooms.find(({ id }) => id === roomId) ?? rooms.find(({ capacity }) => capacity >= partySize)
   if (!room) return <p>{partySize}명이 이용할 수 있는 방이 없어요</p>
-
-  const handleChangeRoom = (nextRoomId: number) => {
-    setRoomId(nextRoomId)
-    clearSelection()
-  }
 
   return (
     <>
@@ -53,7 +53,7 @@ export default function Timetable({ selection, partySize }: Props) {
               name="room"
               checked={id === room.id}
               disabled={capacity < partySize}
-              onChange={() => handleChangeRoom(id)}
+              onChange={() => onChangeRoom(id)}
             />
             {name}
             <small>최대 {capacity}명</small>
@@ -63,7 +63,7 @@ export default function Timetable({ selection, partySize }: Props) {
 
       <section className="slots" aria-label="시간표">
         {HOURS.map((hour) => {
-          const timeStatus = getTimeStatus({ selected, reservations, date, hour, roomId: room.id, now })
+          const timeStatus = getTimeStatus({ selectedHours: hours, reservations, date, hour, roomId: room.id, now })
 
           return (
             <button
@@ -72,11 +72,10 @@ export default function Timetable({ selection, partySize }: Props) {
               className={`slot ${timeStatus}`}
               aria-label={`${room.name} ${formatHour(hour)} ${STATUS_LABEL[timeStatus]}`}
               disabled={timeStatus === 'reserved' || timeStatus === 'past'}
-              onMouseDown={(e) => handleDragStart(e, hour, room.id)}
-              onMouseEnter={(e) => handleDragEnter(e, hour, room.id)}
+              onMouseDown={(e) => handleDragStart(e, hour)}
+              onMouseEnter={(e) => handleDragEnter(e, hour)}
               onClick={(e) => {
-                // 마우스는 onMouseDown이 처리하므로 키보드(Enter, Space)일 때만 실행
-                if (e.detail === 0) handleClickTime(hour, room.id)
+                if (e.detail === 0) handleClickTime(hour)
               }}
             >
               {formatHour(hour)}

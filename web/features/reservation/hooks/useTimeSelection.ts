@@ -1,9 +1,12 @@
-import { getBlockedMessage, isSelectedTime, Selected, toggleHour } from "@/features/reservation/timeSelection";
-import { MouseEvent, useEffect, useRef, useState } from "react";
+import { getBlockedMessage, toggleHour } from "@/features/reservation/timeSelection";
+import { MouseEvent, useEffect, useRef } from "react";
 
-export const useTimeSelection = (date: string, initialSelected: Selected | null) => {
-  const [selected, setSelected] = useState(initialSelected)
+interface Props {
+  hours: number[];
+  onChange: (hours: number[]) => void;
+}
 
+export const useTimeSelection = ({ hours, onChange }: Props) => {
   const dragMode = useRef<'select' | 'deselect' | null>(null)
 
   useEffect(() => {
@@ -12,43 +15,39 @@ export const useTimeSelection = (date: string, initialSelected: Selected | null)
     return () => window.removeEventListener('mouseup', endDrag)
   }, [])
 
-  const handleClickTime = (hour: number, roomId: number) => {
-    const blockedMessage = getBlockedMessage(selected, hour, roomId)
+  const handleClickTime = (hour: number) => {
+    const blockedMessage = getBlockedMessage(hours, hour)
 
     if (blockedMessage != null) {
       alert(blockedMessage)
       return
     }
 
-    setSelected((prev) => toggleHour(prev, hour, roomId))
+    onChange(toggleHour(hours, hour))
   }
 
-  const handleDragStart = (e: MouseEvent, hour: number, roomId: number) => {
+  const handleDragStart = (e: MouseEvent, hour: number) => {
     if (e.button !== 0) return
 
-    if (getBlockedMessage(selected, hour, roomId) == null) {
-      dragMode.current = isSelectedTime(selected, hour, roomId) ? 'deselect' : 'select'
+    if (getBlockedMessage(hours, hour) == null) {
+      dragMode.current = hours.includes(hour) ? 'deselect' : 'select'
     }
 
-    handleClickTime(hour, roomId)
+    handleClickTime(hour)
   }
 
-  const handleDragEnter = (e: MouseEvent, hour: number, roomId: number) => {
+  const handleDragEnter = (e: MouseEvent, hour: number) => {
     if (e.buttons !== 1) dragMode.current = null
 
-    if (getBlockedMessage(selected, hour, roomId) != null) return
+    if (getBlockedMessage(hours, hour) != null) return
 
-    const isSelected = isSelectedTime(selected, hour, roomId)
+    const isSelected = hours.includes(hour)
     const shouldToggle =
       (dragMode.current === 'select' && !isSelected) ||
       (dragMode.current === 'deselect' && isSelected)
 
-    if (shouldToggle) handleClickTime(hour, roomId)
+    if (shouldToggle) handleClickTime(hour)
   }
 
-  const clearSelection = () => setSelected(null)
-
-  return { date, selected, handleClickTime, handleDragStart, handleDragEnter, clearSelection }
+  return { handleClickTime, handleDragStart, handleDragEnter }
 }
-
-export type TimeSelection = ReturnType<typeof useTimeSelection>

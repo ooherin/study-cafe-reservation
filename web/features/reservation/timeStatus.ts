@@ -1,5 +1,4 @@
 import { isPastTime } from "@/features/reservation/date";
-import { isSelectedTime, Selected } from "@/features/reservation/timeSelection";
 import { Reservation } from "@/features/reservation/type";
 
 export type TimeStatus = 'reserved' | 'selected' | 'past' | 'available'
@@ -15,7 +14,7 @@ export const isReservedTime = (reservations: Reservation[], hour: number, roomId
 }
 
 interface TimeStatusParams {
-  selected: Selected | null;
+  selectedHours: number[];
   reservations: Reservation[];
   date: string;
   hour: number;
@@ -23,9 +22,9 @@ interface TimeStatusParams {
   now: Date;
 }
 
-export const getTimeStatus = ({ selected, reservations, date, hour, roomId, now }: TimeStatusParams): TimeStatus => {
+export const getTimeStatus = ({ selectedHours, reservations, date, hour, roomId, now }: TimeStatusParams): TimeStatus => {
   if (isPastTime(date, hour, now)) return 'past'
   if (isReservedTime(reservations, hour, roomId)) return 'reserved'
-  if (isSelectedTime(selected, hour, roomId)) return 'selected'
+  if (selectedHours.includes(hour)) return 'selected'
   return 'available'
 }
