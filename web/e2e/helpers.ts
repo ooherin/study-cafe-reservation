@@ -23,7 +23,7 @@ export const selectDate = async (page: Page, date: string) => {
 
 export const goToUserInfo = async (page: Page) => {
   await page.getByRole('button', { name: '다음', exact: true }).click()
-  await expect(page.getByRole('heading', { name: '예약하기' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '예약자 정보를 입력해주세요' })).toBeVisible()
 }
 
 export const submitForm = async (page: Page, { name, phone }: { name: string, phone: string }) => {

@@ -1,6 +1,6 @@
 import { ReservationPayload } from "@/features/reservation/api";
-import { formatTimeRange } from "@/features/reservation/date";
-import { useRooms } from "@/features/reservation/hooks/useRoom";
+import ReservationSummary from "@/features/reservation/components/ReservationSummary";
+import StepLayout from "@/features/reservation/components/StepLayout";
 
 interface Props {
   reservation: ReservationPayload;
@@ -8,19 +8,15 @@ interface Props {
 }
 
 export default function DoneStep({ reservation, onRestart }: Props) {
-  const { data: rooms = [] } = useRooms()
-  const room = rooms.find(({ id }) => id === reservation.room_id)
-
   return (
-    <section className="card">
-      <h2>예약 완료</h2>
-      <p className="message success" role="status">예약했어요</p>
-      <p className="summary">
-        <strong>{room?.name}</strong>
-        <span>{reservation.reservation_date} {formatTimeRange(reservation.hours)}</span>
-        <span>{reservation.name} · {reservation.party_size}명</span>
-      </p>
-      <button type="button" onClick={onRestart}>새로 예약하기</button>
-    </section>
+    <StepLayout title="예약했어요" submitLabel="새로 예약하기" onSubmit={onRestart}>
+      <ReservationSummary
+        roomId={reservation.room_id}
+        date={reservation.reservation_date}
+        hours={reservation.hours}
+        partySize={reservation.party_size}
+        name={reservation.name}
+      />
+    </StepLayout>
   );
 }

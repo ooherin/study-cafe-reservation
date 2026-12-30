@@ -1,5 +1,6 @@
+import StepLayout from "@/features/reservation/components/StepLayout";
 import Timetable from "@/features/reservation/components/Timetable";
-import { formatTimeRange } from "@/features/reservation/date";
+import { formatDate, formatTimeRange } from "@/features/reservation/date";
 import { useReservation } from "@/features/reservation/hooks/useReservation";
 import { useRooms } from "@/features/reservation/hooks/useRoom";
 import { useTimeSelection } from "@/features/reservation/hooks/useTimeSelection";
@@ -9,6 +10,7 @@ import { Reservation } from "@/features/reservation/type";
 import { useFunnelContext } from "@/app/hooks/useFunnel";
 
 interface Props {
+  onBack: () => void;
   onNext: (selected: Selected) => void;
 }
 
@@ -18,7 +20,7 @@ const getInitialSelected = (roomId: number | null, hours: number[] | null, reser
   return { roomId, hours }
 }
 
-export default function TimeStep({ onNext }: Props) {
+export default function TimeStep({ onBack, onNext }: Props) {
   const { reservation_date: date, party_size, room_id, hours } = useFunnelContext('reservation')
   const { data: reservations } = useReservation(date)
   const selection = useTimeSelection(date, getInitialSelected(room_id, hours, reservations))
@@ -27,28 +29,20 @@ export default function TimeStep({ onNext }: Props) {
 
   const selectedRoom = rooms.find((room) => room.id === selected?.roomId)
 
-  const handleClickNext = () => {
-    if (selected === null) {
-      alert('시간을 선택해주세요')
-      return
-    }
-
-    onNext(selected)
-  }
-
   return (
-    <div className="layout">
+    <StepLayout
+      stepNumber={2}
+      title="방과 시간을 골라주세요"
+      description={`${formatDate(date)} · ${party_size}명`}
+      onBack={onBack}
+      hint={selected ? `${selectedRoom?.name} ${formatTimeRange(selected.hours)}` : '이용할 시간을 모두 선택해주세요'}
+      submitLabel="다음"
+      isSubmitDisabled={selected === null}
+      onSubmit={() => {
+        if (selected !== null) onNext(selected)
+      }}
+    >
       <Timetable selection={selection} partySize={party_size} />
-      <div className="side">
-        <section className="card">
-          <h2>선택한 시간</h2>
-          <p className="summary">
-            <strong>{selectedRoom?.name ?? '방 미선택'}</strong>
-            <span>{date.slice(2)} {selected ? formatTimeRange(selected.hours) : '시간을 선택해주세요'}</span>
-          </p>
-          <button type="button" onClick={handleClickNext}>다음</button>
-        </section>
-      </div>
-    </div>
+    </StepLayout>
   );
 }

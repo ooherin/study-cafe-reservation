@@ -2,7 +2,7 @@ type Props = { date: string, min: string, onChange: (date: string) => void }
 
 export default function DatePicker({ date, min, onChange }: Props) {
   return (
-    <label className="date-field">
+    <label className="field">
       날짜
       <input
         type="date"

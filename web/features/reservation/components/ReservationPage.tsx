@@ -28,8 +28,11 @@ export default function ReservationPage() {
           })}
         />
       ),
-      time: ({ goTo }) => (
-        <TimeStep onNext={({ roomId, hours }) => goTo('user_info', { room_id: roomId, hours })} />
+      time: ({ goTo, goBack }) => (
+        <TimeStep
+          onBack={goBack}
+          onNext={({ roomId, hours }) => goTo('user_info', { room_id: roomId, hours })}
+        />
       ),
       user_info: ({ goTo, goBack }) => (
         <UserInfoStep
@@ -44,9 +47,6 @@ export default function ReservationPage() {
   })
 
   return (
-    <main>
-      <h1>스터디카페 예약</h1>
-      {currentStep}
-    </main>
+    <main className="funnel">{currentStep}</main>
   );
 }
