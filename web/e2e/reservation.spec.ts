@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { getTodayInSeoul } from '@/features/reservation/date';
+import { formatDate, getTodayInSeoul } from '@/features/reservation/date';
 import { API_URL } from '../playwright.config';
 import { daysLater, getSlot, goToUserInfo, openDate, selectDate, submitForm } from './helpers';
 
@@ -17,7 +17,8 @@ test('예약하면 완료 화면을 보여주고 시간표에 반영되며, 새�
 
   await expect(page.getByText('예약했어요')).toBeVisible()
   await expect(page.getByText('A룸')).toBeVisible()
-  await expect(page.getByText(`${date} 14:00~16:00`)).toBeVisible()
+  await expect(page.getByText(formatDate(date))).toBeVisible()
+  await expect(page.getByText('14:00~16:00')).toBeVisible()
 
   await page.getByRole('button', { name: '새로 예약하기' }).click()
   await expect(page.getByLabel('날짜')).toHaveValue(date)
@@ -25,7 +26,7 @@ test('예약하면 완료 화면을 보여주고 시간표에 반영되며, 새�
   await expect(getSlot(page, 'A룸', '14:00', '예약됨')).toBeDisabled()
   await expect(getSlot(page, 'A룸', '15:00', '예약됨')).toBeDisabled()
   await expect(getSlot(page, 'A룸', '16:00', '예약 가능')).toBeEnabled()
-  await expect(page.getByText('방 미선택')).toBeVisible()
+  await expect(page.getByText('이용할 시간을 모두 선택해주세요')).toBeVisible()
 
   await openDate(page, date)
   await expect(getSlot(page, 'A룸', '14:00', '예약됨')).toBeDisabled()
@@ -43,7 +44,7 @@ test('드래그로 연속된 시간을 선택하고, 날짜를 바꾸면 초기�
 
   await page.goBack()
   await selectDate(page, daysLater(3))
-  await expect(page.getByText('방 미선택')).toBeVisible()
+  await expect(page.getByText('이용할 시간을 모두 선택해주세요')).toBeVisible()
 })
 
 test('인원을 고르면 정원이 모자란 방은 막고, 고른 인원으로 예약한다', async ({ page }) => {
@@ -65,7 +66,9 @@ test('인원을 고르면 정원이 모자란 방은 막고, 고른 인원으로
   await getSlot(page, 'B룸', '14:00', '예약 가능').click()
   await goToUserInfo(page)
   await submitForm(page, { name: '홍길동', phone: '010-1111-1111' })
-  await expect(page.getByText('홍길동 · 5명')).toBeVisible()
+  await expect(page.getByText('예약했어요')).toBeVisible()
+  await expect(page.getByText('홍길동')).toBeVisible()
+  await expect(page.getByText('5명', { exact: true })).toBeVisible()
 })
 
 test('브라우저 뒤로가기로 이전 단계에 돌아가고, 앞으로가기로 다시 온다', async ({ page }) => {
@@ -74,12 +77,12 @@ test('브라우저 뒤로가기로 이전 단계에 돌아가고, 앞으로가�
   await expect(page).toHaveURL(/step=time/)
 
   await page.goBack()
-  await expect(page.getByRole('heading', { name: '날짜 선택' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '인원과 날짜를 골라주세요' })).toBeVisible()
   await expect(page.getByLabel('날짜')).toHaveValue(date)
 
   await page.goForward()
   await expect(page.getByRole('table')).toBeVisible()
-  await expect(page.getByText(date.slice(2))).toBeVisible()
+  await expect(page.getByText(formatDate(date))).toBeVisible()
 })
 
 test('정보 입력에서 뒤로가면 고른 시간이 남아 있고, 날짜를 바꾸면 비워진다', async ({ page }) => {
@@ -95,7 +98,7 @@ test('정보 입력에서 뒤로가면 고른 시간이 남아 있고, 날짜를
 
   await page.goBack()
   await selectDate(page, daysLater(13))
-  await expect(page.getByText('방 미선택')).toBeVisible()
+  await expect(page.getByText('이용할 시간을 모두 선택해주세요')).toBeVisible()
 })
 
 test('예약을 마치고 뒤로가면 제출 화면이 아니라 시간 선택으로 간다', async ({ page }) => {
@@ -107,12 +110,12 @@ test('예약을 마치고 뒤로가면 제출 화면이 아니라 시간 선택�
 
   await page.goBack()
   await expect(getSlot(page, 'A룸', '14:00', '예약됨')).toBeDisabled()
-  await expect(page.getByText('방 미선택')).toBeVisible()
+  await expect(page.getByText('이용할 시간을 모두 선택해주세요')).toBeVisible()
 
   await page.reload()
   await page.goForward()
   await expect(page).toHaveURL(/step=date/)
-  await expect(page.getByRole('heading', { name: '날짜 선택' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '인원과 날짜를 골라주세요' })).toBeVisible()
 })
 
 test('시간 선택에서 새로고침하면 날짜 선택부터 다시 시작한다', async ({ page }) => {
@@ -120,7 +123,7 @@ test('시간 선택에서 새로고침하면 날짜 선택부터 다시 시작�
 
   await page.reload()
   await expect(page).toHaveURL(/step=date/)
-  await expect(page.getByRole('heading', { name: '날짜 선택' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '인원과 날짜를 골라주세요' })).toBeVisible()
 })
 
 test('이름과 전화번호 형식이 틀리면 에러를 보여주고 예약하지 않는다', async ({ page }) => {
@@ -161,7 +164,7 @@ test('다른 사람이 먼저 예약했으면 안내하고 시간표를 갱신�
 
   await page.getByRole('button', { name: '시간 다시 선택하기' }).click()
   await expect(getSlot(page, 'A룸', '14:00', '예약됨')).toBeDisabled()
-  await expect(page.getByText('방 미선택')).toBeVisible()
+  await expect(page.getByText('이용할 시간을 모두 선택해주세요')).toBeVisible()
 })
 
 test('지난 날짜와 지난 시간은 선택할 수 없다', async ({ page }) => {
