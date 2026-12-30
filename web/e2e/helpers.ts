@@ -17,10 +17,9 @@ export const openDate = async (page: Page, date: string) => {
 
 export const getDay = (page: Page, date: string) => page.getByRole('radio', { name: formatDate(date), exact: true })
 
-// 달력을 그 날짜가 있는 달로 넘긴다
 export const showMonth = async (page: Page, date: string) => {
   const heading = page.getByRole('heading', { name: /^\d+년 \d+월$/ })
-  await expect(page.getByRole('button', { name: '인원 늘리기' })).toBeEnabled() // 방 정보를 받아 화면이 동작할 때까지 기다림
+  await expect(page.getByRole('button', { name: '인원 늘리기' })).toBeEnabled()
 
   const [year, month] = (await heading.innerText()).match(/\d+/g)!.map(Number)
   const target = parseISO(date)
@@ -40,7 +39,6 @@ export const selectDate = async (page: Page, date: string) => {
 
 export const selectRoom = (page: Page, room: string) => page.getByRole('radio', { name: room }).check()
 
-// 시간을 고른 뒤 정보 입력 단계로 간다
 export const goToUserInfo = async (page: Page) => {
   await page.getByRole('button', { name: '다음', exact: true }).click()
   await expect(page.getByRole('heading', { name: '예약자 정보를 입력해주세요' })).toBeVisible()

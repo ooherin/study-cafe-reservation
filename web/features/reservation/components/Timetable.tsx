@@ -35,13 +35,12 @@ export default function Timetable({ selection, partySize }: Props) {
   const rooms = roomsQuery.data
   const reservations = reservationsQuery.data
 
-  // 아직 고르지 않았으면 인원이 들어갈 수 있는 첫 번째 방
   const room = rooms.find(({ id }) => id === roomId) ?? rooms.find(({ capacity }) => capacity >= partySize)
   if (!room) return <p>{partySize}명이 이용할 수 있는 방이 없어요</p>
 
   const handleChangeRoom = (nextRoomId: number) => {
     setRoomId(nextRoomId)
-    clearSelection() // 방은 하나만 예약할 수 있어서, 다른 방의 선택을 남기지 않음
+    clearSelection()
   }
 
   return (

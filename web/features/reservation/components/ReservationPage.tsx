@@ -23,7 +23,6 @@ export default function ReservationPage() {
       date: ({ goTo }) => (
         <DateStep
           min={getTodayInSeoul()}
-          // 날짜나 인원이 바뀌면 전에 고른 시간을 못 쓸 수 있어서 비운다
           onNext={({ date, partySize }) => goTo('time', {
             reservation_date: date, party_size: partySize, room_id: null, hours: null,
           })}

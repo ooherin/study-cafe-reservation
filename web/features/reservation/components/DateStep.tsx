@@ -15,7 +15,7 @@ export default function DateStep({ min, onNext }: Props) {
   const [partySize, setPartySize] = useState(party_size)
 
   const { data: rooms = [] } = useRooms()
-  const maxPartySize = Math.max(...rooms.map((room) => room.capacity)) // 방 정보가 없으면 -Infinity라 늘릴 수 없음
+  const maxPartySize = Math.max(...rooms.map((room) => room.capacity))
 
   return (
     <StepLayout

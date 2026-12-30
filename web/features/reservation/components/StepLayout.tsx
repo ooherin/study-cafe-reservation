@@ -1,6 +1,6 @@
 import { ReactNode, SubmitEvent } from "react";
 
-const STEP_COUNT = 3 // 완료 화면은 세지 않음
+const STEP_COUNT = 3
 
 interface Props {
   stepNumber?: number;
@@ -8,14 +8,13 @@ interface Props {
   description?: string;
   onBack?: () => void;
   isBackDisabled?: boolean;
-  hint?: string; // 하단 버튼 바로 위에 보이는 한 줄
+  hint?: string;
   submitLabel: string;
   isSubmitDisabled?: boolean;
   onSubmit: (e: SubmitEvent<HTMLFormElement>) => void;
   children?: ReactNode;
 }
 
-// 모든 단계가 같이 쓰는 틀. 상단 바와 하단 버튼의 위치가 단계마다 같다
 export default function StepLayout({
   stepNumber, title, description, onBack, isBackDisabled, hint, submitLabel, isSubmitDisabled, onSubmit, children,
 }: Props) {

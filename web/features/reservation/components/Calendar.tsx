@@ -5,13 +5,13 @@ import { useState } from "react";
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 
 interface Props {
-  date: string; // "2026-12-31"
+  date: string;
   min: string;
   onChange: (date: string) => void;
 }
 
 export default function Calendar({ date, min, onChange }: Props) {
-  const [month, setMonth] = useState(() => startOfMonth(parseISO(date))) // 지금 보고 있는 달
+  const [month, setMonth] = useState(() => startOfMonth(parseISO(date)))
   const days = eachDayOfInterval({ start: month, end: endOfMonth(month) })
 
   return (
@@ -47,7 +47,6 @@ export default function Calendar({ date, min, onChange }: Props) {
           const value = format(day, 'yyyy-MM-dd')
 
           return (
-            // 1일을 요일에 맞는 칸에 두면 나머지 날짜는 뒤따라 채워진다
             <label className="day" key={value} style={i === 0 ? { gridColumnStart: getDay(day) + 1 } : undefined}>
               <input
                 type="radio"

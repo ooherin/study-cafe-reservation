@@ -8,8 +8,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  viewportFit: 'cover', // 하단 버튼이 아이폰 홈 바를 피하도록 safe-area 값을 받음
-  interactiveWidget: 'resizes-content', // 키보드가 올라와도 하단 버튼이 보이게 함 (안드로이드)
+  viewportFit: 'cover',
+  interactiveWidget: 'resizes-content',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

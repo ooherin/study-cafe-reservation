@@ -21,7 +21,7 @@ test('예약하면 완료 화면을 보여주고 시간표에 반영되며, 새�
   await expect(page.getByText('14:00~16:00')).toBeVisible()
 
   await page.getByRole('button', { name: '새로 예약하기' }).click()
-  await expect(getDay(page, date)).toBeChecked() // 컨텍스트의 날짜는 유지
+  await expect(getDay(page, date)).toBeChecked()
   await selectDate(page, date)
   await expect(getSlot(page, 'A룸', '14:00', '예약됨')).toBeDisabled()
   await expect(getSlot(page, 'A룸', '15:00', '예약됨')).toBeDisabled()
@@ -55,10 +55,9 @@ test('인원을 고르면 정원이 모자란 방은 막고, 고른 인원으로
   await expect(page.getByText('5명', { exact: true })).toBeVisible()
   await selectDate(page, date)
 
-  await expect(page.getByRole('radio', { name: 'A룸' })).toBeDisabled() // 최대 4명
+  await expect(page.getByRole('radio', { name: 'A룸' })).toBeDisabled()
   await expect(getSlot(page, 'B룸', '14:00', '예약 가능')).toBeEnabled()
 
-  // 돌아가도 고른 값이 남아 있고, 오늘부터 다시 고를 수 있다
   await page.goBack()
   await expect(page.getByText('5명', { exact: true })).toBeVisible()
   await expect(getDay(page, date)).toBeChecked()
@@ -85,7 +84,7 @@ test('브라우저 뒤로가기로 이전 단계에 돌아가고, 앞으로가�
 
   await page.goForward()
   await expect(page.getByRole('region', { name: '시간표' })).toBeVisible()
-  await expect(page.getByText(formatDate(date))).toBeVisible() // 고른 날짜 그대로
+  await expect(page.getByText(formatDate(date))).toBeVisible()
 })
 
 test('정보 입력에서 뒤로가면 고른 시간이 남아 있고, 날짜를 바꾸면 비워진다', async ({ page }) => {
@@ -114,9 +113,8 @@ test('예약을 마치고 뒤로가면 제출 화면이 아니라 시간 선택�
 
   await page.goBack()
   await expect(getSlot(page, 'A룸', '14:00', '예약됨')).toBeDisabled()
-  await expect(page.getByText('이용할 시간을 모두 선택해주세요')).toBeVisible() // 예약한 시간은 다시 선택되지 않음
+  await expect(page.getByText('이용할 시간을 모두 선택해주세요')).toBeVisible()
 
-  // 새로고침하면 예약 내용이 없으므로, 앞으로가도 빈 완료 화면을 보여주지 않는다
   await page.reload()
   await page.goForward()
   await expect(page).toHaveURL(/step=date/)
@@ -142,7 +140,7 @@ test('다른 방으로 바꾸면 고른 시간이 비워진다', async ({ page }
 })
 
 test('작은 화면에서도 스크롤 없이 보이고, 하단 버튼 위치가 단계마다 같다', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 560 }) // 주소창을 뺀 작은 폰의 높이
+  await page.setViewportSize({ width: 360, height: 560 })
   await page.goto('/')
   const buttonBottoms: number[] = []
 
@@ -221,7 +219,6 @@ test('달력에서 지난 날짜는 고를 수 없고, 다음 달로 넘겨도 �
   await expect(page.getByRole('button', { name: '이전 달' })).toBeDisabled()
 
   const yesterday = daysLater(-1)
-  // 오늘이 1일이면 어제는 지난달이라 달력에 없음
   if (yesterday.slice(0, 7) === today.slice(0, 7)) await expect(getDay(page, yesterday)).toBeDisabled()
 
   await showMonth(page, daysLater(40))

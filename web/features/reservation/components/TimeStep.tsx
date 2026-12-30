@@ -14,7 +14,6 @@ interface Props {
   onNext: (selected: Selected) => void;
 }
 
-// 다음 단계에서 돌아왔을 때 전에 고른 시간을 되살린다. 그 사이 예약된 시간이면 비운다
 const getInitialSelected = (roomId: number | null, hours: number[] | null, reservations?: Reservation[]): Selected | null => {
   if (roomId === null || hours === null || reservations === undefined) return null
   if (hours.some((hour) => isReservedTime(reservations, hour, roomId))) return null
