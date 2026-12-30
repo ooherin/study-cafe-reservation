@@ -6,14 +6,13 @@ import Timetable from "@/features/reservation/components/Timetable";
 import { useTimeSelection } from "@/features/reservation/hooks/useTimeSelection";
 import { ReservationFormValues } from "@/features/reservation/formValidation";
 import { useCreateReservation } from "@/features/reservation/hooks/useCreateReservation";
-import { useRooms } from "../hooks/useRoom";
+import { useRoomsQuery } from "../hooks/useRoomQuery";
 
 export default function ReservationPage({ initialDate }: { initialDate: string }) {
   const selection = useTimeSelection(initialDate)
-  const roomsFetch = useRooms()
+  const { data: rooms = [] } = useRoomsQuery()
   const createReservation = useCreateReservation({ clearSelection: selection.clearSelection })
 
-  const rooms = roomsFetch.status === 'success' ? roomsFetch.data : []
   const selectedRoom = rooms.find((room) => room.id === selection.selected?.roomId)
 
   const handleSubmit = (values: ReservationFormValues) => {

@@ -2,12 +2,12 @@
 
 import { formatHour } from "@/features/reservation/date";
 import { useNow } from "@/features/reservation/hooks/useNow";
-import { useReservation } from "@/features/reservation/hooks/useReservation";
-import { useRooms } from "@/features/reservation/hooks/useRoom";
+import { useReservationQuery } from "@/features/reservation/hooks/useReservationQuery";
+import { useRoomsQuery } from "@/features/reservation/hooks/useRoomQuery";
 import { TimeSelection } from "@/features/reservation/hooks/useTimeSelection";
 import { getTimeStatus, TimeStatus } from "@/features/reservation/timeStatus";
 
-const HOURS = Array.from({ length: 13 }, (_, i) => i + 9); // 9시 ~ 21시 시작
+const HOURS = Array.from({ length: 13 }, (_, i) => i + 9);
 
 const STATUS_LABEL: Record<TimeStatus, string> = {
   reserved: '예약됨',
@@ -21,16 +21,17 @@ type Props = { selection: TimeSelection }
 export default function Timetable({ selection }: Props) {
   const { date, selected, handleClickTime, handleDragStart, handleDragEnter } = selection
   const now = useNow()
-  const roomsFetch = useRooms()
-  const reservationsFetch = useReservation(date)
+  const roomsQuery = useRoomsQuery()
+  const reservationsQuery = useReservationQuery(date)
 
-  if (roomsFetch.status === 'error') return <div>{roomsFetch.reason}</div>
-  if (reservationsFetch.status === 'error') return <div>{reservationsFetch.reason}</div>
+  // isError와 달리, 이미 받은 데이터가 있으면 다시 불러오다 실패해도 시간표를 계속 보여줌
+  if (roomsQuery.isLoadingError) return <div>{roomsQuery.error.message}</div>
+  if (reservationsQuery.isLoadingError) return <div>{reservationsQuery.error.message}</div>
 
-  if (roomsFetch.status === 'loading' || reservationsFetch.status === 'loading') return <div>로딩중입니다</div>
+  if (!roomsQuery.data || !reservationsQuery.data) return <div>로딩중입니다</div>
 
-  const rooms = roomsFetch.data
-  const reservations = reservationsFetch.data
+  const rooms = roomsQuery.data
+  const reservations = reservationsQuery.data
 
   return (
     <section className="schedule" aria-label="룸별 시간표">
@@ -68,7 +69,6 @@ export default function Timetable({ selection }: Props) {
                       onMouseDown={(e) => handleDragStart(e, hour, room.id)}
                       onMouseEnter={(e) => handleDragEnter(e, hour, room.id)}
                       onClick={(e) => {
-                        // 마우스는 onMouseDown이 처리하므로 키보드(Enter, Space)일 때만 실행
                         if (e.detail === 0) handleClickTime(hour, room.id)
                       }}
                     >
