@@ -9,7 +9,7 @@ export default function DatePicker({ date, min, onChange }: Props) {
         value={date}
         min={min}
         onChange={(e) => {
-          if (e.target.value) onChange(e.target.value) // 날짜를 지우면 빈 값이 오므로 무시
+          if (e.target.value) onChange(e.target.value)
         }}
       />
     </label>

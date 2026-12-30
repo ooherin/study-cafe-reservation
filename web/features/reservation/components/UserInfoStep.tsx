@@ -16,7 +16,6 @@ export default function UserInfoStep({ onBack, onNext }: Props) {
     const { mutate, isPending, error } = useCreateReservation({ onReserved: onNext })
     const [errors, setErrors] = useState<FormErrors>({})
 
-    // 시간 선택을 거쳐야 올 수 있는 단계라 실제로는 항상 값이 있음
     if (room_id === null || hours === null) return null
 
     const handleSubmit = (e: SubmitEvent<HTMLFormElement>) => {

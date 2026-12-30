@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light; /* 시스템이 다크 모드여도 밝은 화면으로 고정 */
+  color-scheme: light;
   --bg: light-dark(#f3f5f4, #101311);
   --subtle: light-dark(#f3f5f4, #161917);
   --surface: light-dark(#ffffff, #1f2421);
@@ -140,7 +140,6 @@ body {
   }
 }
 
-/* 버튼 */
 button {
   font: inherit;
   color: inherit;
@@ -201,7 +200,6 @@ button:disabled {
   text-underline-offset: 3px;
 }
 
-/* 입력 */
 .field {
   display: grid;
   gap: 6px;
@@ -236,7 +234,6 @@ button:disabled {
   font-weight: 400;
 }
 
-/* 인원 선택 */
 .party-size {
   display: flex;
   align-items: center;
@@ -262,7 +259,6 @@ button:disabled {
   gap: 16px;
 }
 
-/* 범례 */
 .legend {
   display: flex;
   flex-wrap: wrap;
@@ -286,7 +282,6 @@ button:disabled {
   background: var(--surface);
 }
 
-/* 시간표 */
 .timetable {
   width: 100%;
   table-layout: fixed;
@@ -338,7 +333,7 @@ button:disabled {
 }
 
 .slot.reserved {
-  opacity: 1; /* button:disabled의 흐림 효과를 적용하지 않음 */
+  opacity: 1;
 }
 
 .slot.reserved:hover {
@@ -357,7 +352,6 @@ button:disabled {
   color: var(--muted);
 }
 
-/* 예약 내용 */
 .summary {
   display: grid;
   gap: 4px;
@@ -381,7 +375,6 @@ button:disabled {
   font-weight: 600;
 }
 
-/* 안내 문구 */
 .message {
   display: flex;
   flex-wrap: wrap;
