@@ -1,4 +1,4 @@
-import DatePicker from "@/features/reservation/components/DatePicker";
+import Calendar from "@/features/reservation/components/Calendar";
 import StepLayout from "@/features/reservation/components/StepLayout";
 import { useRoomsQuery } from "@/features/reservation/hooks/useRoomQuery";
 import { useFunnelContext } from "@/app/hooks/useFunnel";
@@ -53,7 +53,7 @@ export default function DateStep({ min, onNext }: Props) {
         </div>
       </div>
 
-      <DatePicker date={date} min={min} onChange={setDate} />
+      <Calendar date={date} min={min} onChange={setDate} />
     </StepLayout>
   );
 }

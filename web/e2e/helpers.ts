@@ -1,10 +1,10 @@
 import { expect, Page } from '@playwright/test';
 import { addDays, format, parseISO } from 'date-fns';
-import { getTodayInSeoul } from '@/features/reservation/date';
+import { formatDate, getTodayInSeoul } from '@/features/reservation/date';
 
 export const daysLater = (days: number) => format(addDays(parseISO(getTodayInSeoul()), days), 'yyyy-MM-dd')
 
-type Status = '예약 가능' | '선택' | '예약됨' | '지난 시간' | '인원 초과'
+type Status = '예약 가능' | '선택' | '예약됨' | '지난 시간'
 
 export const getSlot = (page: Page, room: string, time: string, status: Status) =>
   page.getByRole('button', { name: `${room} ${time} ${status}`, exact: true })
@@ -14,11 +14,29 @@ export const openDate = async (page: Page, date: string) => {
   await selectDate(page, date)
 }
 
-export const selectDate = async (page: Page, date: string) => {
-  await page.getByLabel('날짜').fill(date)
-  await page.getByRole('button', { name: '다음', exact: true }).click()
-  await expect(page.getByRole('table')).toBeVisible()
+export const getDay = (page: Page, date: string) => page.getByRole('radio', { name: formatDate(date), exact: true })
+
+export const showMonth = async (page: Page, date: string) => {
+  const heading = page.getByRole('heading', { name: /^\d+년 \d+월$/ })
+  await expect(page.getByRole('button', { name: '인원 늘리기' })).toBeEnabled()
+
+  const [year, month] = (await heading.innerText()).match(/\d+/g)!.map(Number)
+  const target = parseISO(date)
+  const diff = (target.getFullYear() - year) * 12 + (target.getMonth() + 1 - month)
+  for (let i = 0; i < Math.abs(diff); i += 1) {
+    await page.getByRole('button', { name: diff > 0 ? '다음 달' : '이전 달' }).click()
+  }
+  await expect(heading).toHaveText(format(target, 'yyyy년 M월'))
 }
+
+export const selectDate = async (page: Page, date: string) => {
+  await showMonth(page, date)
+  await getDay(page, date).check()
+  await page.getByRole('button', { name: '다음', exact: true }).click()
+  await expect(page.getByRole('region', { name: '시간표' })).toBeVisible()
+}
+
+export const selectRoom = (page: Page, room: string) => page.getByRole('radio', { name: room }).check()
 
 export const goToUserInfo = async (page: Page) => {
   await page.getByRole('button', { name: '다음', exact: true }).click()
