@@ -65,6 +65,13 @@ h2 {
   width: auto;
 }
 
+/* 인원 선택 */
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 /* 시간표 + 폼 배치 */
 .layout {
   display: grid;
@@ -165,6 +172,8 @@ h2 {
 
 .slot.past,
 .slot.past:hover,
+.slot.overCapacity,
+.slot.overCapacity:hover,
 .swatch.past {
   border-color: var(--border);
   border-style: dashed;

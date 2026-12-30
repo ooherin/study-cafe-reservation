@@ -13,12 +13,13 @@ const STATUS_LABEL: Record<TimeStatus, string> = {
   reserved: '예약됨',
   selected: '선택',
   past: '지난 시간',
+  overCapacity: '인원 초과',
   available: '예약 가능',
 };
 
-type Props = { selection: TimeSelection }
+type Props = { selection: TimeSelection, partySize: number }
 
-export default function Timetable({ selection }: Props) {
+export default function Timetable({ selection, partySize }: Props) {
   const { date, selected, handleClickTime, handleDragStart, handleDragEnter } = selection
   const now = useNow()
   const roomsQuery = useRoomsQuery()
@@ -39,7 +40,7 @@ export default function Timetable({ selection }: Props) {
         <li><span className="swatch" />예약 가능</li>
         <li><span className="swatch selected" />선택</li>
         <li><span className="swatch reserved" />예약됨</li>
-        <li><span className="swatch past" />지난 시간</li>
+        <li><span className="swatch past" />지난 시간·인원 초과</li>
       </ul>
 
       <table className="timetable">
@@ -57,7 +58,9 @@ export default function Timetable({ selection }: Props) {
           {HOURS.map((hour) => (
             <tr key={hour}>
               {rooms.map((room) => {
-                const timeStatus = getTimeStatus({ selected, reservations, date, hour, roomId: room.id, now })
+                const timeStatus = getTimeStatus({
+                  selected, reservations, date, hour, roomId: room.id, isOverCapacity: partySize > room.capacity, now,
+                })
 
                 return (
                   <td key={room.id}>
@@ -65,7 +68,7 @@ export default function Timetable({ selection }: Props) {
                       type="button"
                       className={timeStatus === 'available' ? 'slot' : `slot ${timeStatus}`}
                       aria-label={`${room.name} ${formatHour(hour)} ${STATUS_LABEL[timeStatus]}`}
-                      disabled={timeStatus === 'reserved' || timeStatus === 'past'}
+                      disabled={timeStatus !== 'available' && timeStatus !== 'selected'}
                       onMouseDown={(e) => handleDragStart(e, hour, room.id)}
                       onMouseEnter={(e) => handleDragEnter(e, hour, room.id)}
                       onClick={(e) => {
