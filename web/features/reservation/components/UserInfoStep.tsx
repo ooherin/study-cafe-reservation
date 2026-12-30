@@ -3,7 +3,7 @@ import { ConflictError, ReservationPayload } from "@/features/reservation/api";
 import { formatTimeRange } from "@/features/reservation/date";
 import { FormErrors, getFormErrors } from "@/features/reservation/formValidation";
 import { useCreateReservation } from "@/features/reservation/hooks/useCreateReservation";
-import { useRooms } from "@/features/reservation/hooks/useRoom";
+import { useRoomsQuery } from "@/features/reservation/hooks/useRoomQuery";
 import { SubmitEvent, useState } from "react";
 
 interface Props {
@@ -15,7 +15,7 @@ export default function UserInfoStep({ onBack, onNext }: Props) {
     const { reservation_date, party_size, hours, room_id } = useFunnelContext('reservation')
     const { mutate, isPending, error } = useCreateReservation({ onReserved: onNext })
     const [errors, setErrors] = useState<FormErrors>({})
-    const { data: rooms = [] } = useRooms()
+    const { data: rooms = [] } = useRoomsQuery()
 
     // 시간 선택을 거쳐야 올 수 있는 단계라 실제로는 항상 값이 있음
     if (room_id === null || hours === null) return null

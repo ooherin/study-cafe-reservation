@@ -6,7 +6,7 @@ import { ReactNode } from "react";
 let browserQueryClient: QueryClient | undefined = undefined
 
 function getQueryClient() {
-    if (environmentManager.isServer()) { //서버 프로세스의 모듈 인스턴스 단위
+    if (environmentManager.isServer()) {
         return new QueryClient()
     }
     if (!browserQueryClient) browserQueryClient = new QueryClient()

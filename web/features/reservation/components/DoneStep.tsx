@@ -1,6 +1,6 @@
 import { ReservationPayload } from "@/features/reservation/api";
 import { formatTimeRange } from "@/features/reservation/date";
-import { useRooms } from "@/features/reservation/hooks/useRoom";
+import { useRoomsQuery } from "@/features/reservation/hooks/useRoomQuery";
 
 interface Props {
   reservation: ReservationPayload;
@@ -8,7 +8,7 @@ interface Props {
 }
 
 export default function DoneStep({ reservation, onRestart }: Props) {
-  const { data: rooms = [] } = useRooms()
+  const { data: rooms = [] } = useRoomsQuery()
   const room = rooms.find(({ id }) => id === reservation.room_id)
 
   return (

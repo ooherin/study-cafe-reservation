@@ -1,5 +1,5 @@
 import { ConflictError, postReservations, ReservationPayload } from "@/features/reservation/api";
-import { reservationsQueryKey } from "@/features/reservation/hooks/useReservation";
+import { reservationsQueryKey } from "@/features/reservation/hooks/useReservationQuery";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 interface Props {
