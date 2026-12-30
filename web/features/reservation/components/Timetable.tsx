@@ -1,44 +1,36 @@
 'use client'
 
+import { formatHour } from "@/features/reservation/date";
+import { useNow } from "@/features/reservation/hooks/useNow";
 import { useReservation } from "@/features/reservation/hooks/useReservation";
 import { useRooms } from "@/features/reservation/hooks/useRoom";
-import { useTimeSelection } from "@/features/reservation/hooks/useTimeSelection";
-import { Reservation, Room } from "@/features/reservation/type";
-import { isSelectedTime, Selected } from "@/features/reservation/timeSelection";
+import { TimeSelection } from "@/features/reservation/hooks/useTimeSelection";
+import { getTimeStatus, TimeStatus } from "@/features/reservation/timeStatus";
 
-// 아래 예시 값을 실제 데이터로 바꾸면 돼요.
 const HOURS = Array.from({ length: 13 }, (_, i) => i + 9); // 9시 ~ 21시 시작
-const toHour = (time: string) => Number(time.slice(0, 2)); // "10:00:00" → 10
 
-type TimeStatus = 'reserved' | 'selected' | 'available'
+const STATUS_LABEL: Record<TimeStatus, string> = {
+  reserved: '예약됨',
+  selected: '선택',
+  past: '지난 시간',
+  available: '예약 가능',
+};
 
-const isReservedTime = (reservations: Reservation[], roomId: number, hour: number) => {
-  return reservations.some((r) => {
-    return r.room_id === roomId &&
-      toHour(r.start_time) <= hour &&
-      toHour(r.end_time) > hour
-  })
-}
+type Props = { selection: TimeSelection }
 
-const getTimeStatus = (selected: Selected | null, reservations: Reservation[], room: Room, hour: number): TimeStatus => {
-  const isReserved = isReservedTime(reservations, room.id, hour)
-  const isSelected = isSelectedTime(selected, hour, room.id)
+export default function Timetable({ selection }: Props) {
+  const { date, selected, handleClickTime, handleDragStart, handleDragEnter } = selection
+  const now = useNow()
+  const roomsFetch = useRooms()
+  const reservationsFetch = useReservation(date)
 
-  return isReserved ? 'reserved' : isSelected ? 'selected' : 'available'
-}
-
-const SLOT_LABEL: Record<TimeStatus, string> = { reserved: '예약됨', selected: '선택', available: '예약 가능' };
-
-const formatHour = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
-
-export default function Timetable() {
-  const { fetchState: roomsFetch, rooms } = useRooms()
-  const { fetchState: reservationsFetch, reservations } = useReservation(new Date().toLocaleDateString('sv-SE'))
-  const { selected, handleClickTime, handleDragStart, handleDragEnter } = useTimeSelection()
+  if (roomsFetch.status === 'error') return <div>{roomsFetch.reason}</div>
+  if (reservationsFetch.status === 'error') return <div>{reservationsFetch.reason}</div>
 
   if (roomsFetch.status === 'loading' || reservationsFetch.status === 'loading') return <div>로딩중입니다</div>
 
-  if (roomsFetch.status === 'error' || reservationsFetch.status === 'error') return <div>에러</div>
+  const rooms = roomsFetch.data
+  const reservations = reservationsFetch.data
 
   return (
     <section className="schedule" aria-label="룸별 시간표">
@@ -46,12 +38,12 @@ export default function Timetable() {
         <li><span className="swatch" />예약 가능</li>
         <li><span className="swatch selected" />선택</li>
         <li><span className="swatch reserved" />예약됨</li>
+        <li><span className="swatch past" />지난 시간</li>
       </ul>
 
       <table className="timetable">
         <thead>
           <tr>
-            <th scope="col">시간</th>
             {rooms.map((room) => (
               <th scope="col" key={room.id}>
                 {room.name}
@@ -63,17 +55,16 @@ export default function Timetable() {
         <tbody>
           {HOURS.map((hour) => (
             <tr key={hour}>
-              <th scope="row">{formatHour(hour)}</th>
               {rooms.map((room) => {
-                const timeStatus = getTimeStatus(selected, reservations, room, hour)
+                const timeStatus = getTimeStatus({ selected, reservations, date, hour, roomId: room.id, now })
 
                 return (
                   <td key={room.id}>
                     <button
                       type="button"
                       className={timeStatus === 'available' ? 'slot' : `slot ${timeStatus}`}
-                      aria-label={`${room.name} ${formatHour(hour)} ${SLOT_LABEL[timeStatus]}`}
-                      disabled={timeStatus === 'reserved'}
+                      aria-label={`${room.name} ${formatHour(hour)} ${STATUS_LABEL[timeStatus]}`}
+                      disabled={timeStatus === 'reserved' || timeStatus === 'past'}
                       onMouseDown={(e) => handleDragStart(e, hour, room.id)}
                       onMouseEnter={(e) => handleDragEnter(e, hour, room.id)}
                       onClick={(e) => {
@@ -81,7 +72,7 @@ export default function Timetable() {
                         if (e.detail === 0) handleClickTime(hour, room.id)
                       }}
                     >
-                      {timeStatus !== 'available' && SLOT_LABEL[timeStatus]}
+                      {formatHour(hour)}
                     </button>
                   </td>
                 );

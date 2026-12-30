@@ -6,7 +6,7 @@ import { reservationRoutes } from './routes/reservations.js';
 
 const app = Fastify({ logger: true });
 
-app.register(cors, { origin: 'http://localhost:3001', methods: ['GET', 'POST', 'PATCH'] });
+app.register(cors, { origin: process.env.WEB_ORIGIN ?? 'http://localhost:3001', methods: ['GET', 'POST', 'PATCH'] });
 app.register(healthRoutes);
 app.register(roomRoutes)
 app.register(reservationRoutes)
